@@ -71,6 +71,8 @@ function findChrome() {
 }
 
 const CHROME_PATH = process.env.CHROME_PATH || findChrome();
+/** 可选：CHROME_PROXY=direct:// 时强制直连（例如给线上站点生成截图）。 */
+const PROXY_ARGS = process.env.CHROME_PROXY ? [`--proxy-server=${process.env.CHROME_PROXY}`] : [];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 class Cdp {
@@ -175,6 +177,7 @@ async function main() {
       '--hide-scrollbars',
       `--remote-debugging-port=${DEBUG_PORT}`,
       `--user-data-dir=${profileDir}`,
+      ...PROXY_ARGS,
       'about:blank',
     ],
     { stdio: 'ignore' },
