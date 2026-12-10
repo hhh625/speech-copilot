@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>发言副驾 · 发之前，帮你把话捋顺</title>
+    <meta
+      name="description"
+      content="发消息、发评论之前，把原稿贴进来，选好场景和语气，拿到两个能直接发的版本：一个只捋逻辑，一个按场景调语气，还能逐字对比改动、做保义自检。零后端，API Key 只存在你自己的浏览器里。"
+    />
+    <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121316" media="(prefers-color-scheme: dark)" />
+    <meta property="og:title" content="发言副驾 · 发之前，帮你把话捋顺" />
+    <meta
+      property="og:description"
+      content="不替你写，只帮你说清楚。两个可直接发送的版本 + 逻辑体检 + 保义自检，零后端、BYOK。"
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="assets/css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#draft">跳到输入框</a>
+
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M4 5.5h13a2.5 2.5 0 0 1 2.5 2.5v6A2.5 2.5 0 0 1 17 16.5h-7l-4.5 3v-3H4A2.5 2.5 0 0 1 1.5 14V8A2.5 2.5 0 0 1 4 5.5Z"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linejoin="round"
+            />
+            <path d="M7.5 9.5h7M7.5 12.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1>发言副驾</h1>
+          <p>不替你写，只帮你说清楚</p>
+        </div>
+      </div>
+
+      <nav class="header-actions" aria-label="站点操作">
+        <button class="ghost" id="btn-demo" type="button" aria-label="看示例">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 3.5 13.9 8l4.6.4-3.5 3 1 4.6-4-2.4-4 2.4 1-4.6-3.5-3L10.1 8 12 3.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
+          </svg>
+          <span class="ghost-label">看示例</span>
+        </button>
+        <button class="ghost" id="btn-history" type="button" aria-label="历史记录">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+            <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.7" />
+          </svg>
+          <span class="ghost-label">历史</span>
+        </button>
+        <button class="ghost" id="btn-settings" type="button" aria-label="设置">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="2.6" stroke="currentColor" stroke-width="1.7" />
+            <path
+              d="M4.2 13.4a7.9 7.9 0 0 1 0-2.8l2.1-.5.7-1.7-1-1.9a8 8 0 0 1 2.4-2.4l1.9 1 1.7-.7.5-2.1a7.9 7.9 0 0 1 2.8 0l.5 2.1 1.7.7 1.9-1a8 8 0 0 1 2.4 2.4l-1.9 1 .3 1.2"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="ghost-label">设置</span>
+        </button>
+        <a
+          class="ghost"
+          id="btn-github"
+          href="https://github.com/hhh625/speech-copilot"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub 源码"
+        >
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+            />
+          </svg>
+        </a>
+      </nav>
+    </header>
+
+    <main class="workspace">
+      <!-- 左：输入 -->
+      <section class="panel panel-input" aria-labelledby="input-title">
+        <div class="panel-head">
+          <h2 id="input-title">原稿</h2>
+          <span class="counter"><span id="char-count">0</span> / 4000</span>
+        </div>
+
+        <label class="visually-hidden" for="draft">要发出去的原文</label>
+        <textarea
+          id="draft"
+          maxlength="4000"
+          placeholder="把想说的话随便写下来，不用管逻辑。&#10;&#10;比如：有些人真是闲得慌，我发个什么都来阴阳两句，自己日子过成那样还有脸点评别人，笑死。"
+          spellcheck="false"
+        ></textarea>
+
+        <div class="field">
+          <div class="field-label">发在哪 <span class="field-hint" id="scenario-hint"></span></div>
+          <div class="chips" id="scenario-chips" role="radiogroup" aria-label="使用场景"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">想怎么说 <span class="field-hint" id="tone-hint"></span></div>
+          <div class="chips" id="tone-chips" role="radiogroup" aria-label="目标语气"></div>
+        </div>
+
+        <details class="advanced">
+          <summary>更多设置：发给谁 / 我的说话样本 / 补充要求</summary>
+          <label class="stack">
+            <span>发给谁、什么关系</span>
+            <input id="audience" type="text" maxlength="120" placeholder="例：不太熟的同事、公开评论区、我妈" />
+          </label>
+          <label class="stack">
+            <span>我平时的说话样本 <em>（可选，填 1–3 句，只学口吻）</em></span>
+            <textarea
+              id="voice-samples"
+              rows="3"
+              maxlength="800"
+              placeholder="粘贴两句你平时发消息的原话，让改出来的更像你，而不是 AI。"
+            ></textarea>
+          </label>
+          <label class="stack">
+            <span>补充要求</span>
+            <input id="extra" type="text" maxlength="200" placeholder="例：不超过 60 字、别提我前公司" />
+          </label>
+        </details>
+
+        <div class="run-row">
+          <button id="run-btn" class="primary" type="button">
+            <span id="run-btn-text">帮我捋顺</span>
+            <kbd>Ctrl ↵</kbd>
+          </button>
+          <p class="run-note">Ctrl / ⌘ + Enter 也能触发</p>
+        </div>
+
+        <div class="demo-banner" id="demo-banner" hidden>
+          <span id="demo-banner-text">还没有配置 API Key。可以先看一个示例，或去设置里填 Key。</span>
+          <button type="button" id="btn-demo-banner">看示例</button>
+        </div>
+      </section>
+
+      <!-- 右：输出 -->
+      <section class="panel panel-output" aria-labelledby="output-title">
+        <div class="panel-head">
+          <h2 id="output-title">结果</h2>
+          <span class="badge" id="result-meta" hidden></span>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+              <path d="M13.5 7.5l3 3" stroke="currentColor" stroke-width="1.7" />
+            </svg>
+          </span>
+          <h3>先把话写下来，剩下的交给副驾</h3>
+          <p>写乱一点没关系，它只做三件事：</p>
+          <ol class="steps">
+            <li><span><strong>体检逻辑</strong>：指出跳跃、矛盾、废话、容易被误解的地方。</span></li>
+            <li><span><strong>给两个版本</strong>：A 只捋逻辑，B 按场景调语气。</span></li>
+            <li><span><strong>可以自检</strong>：怀疑被改意思了，就点「保义自检」再核一遍。</span></li>
+          </ol>
+          <button class="ghost" type="button" id="btn-demo-empty">没有 Key？先看一个示例 →</button>
+        </div>
+
+        <div id="loading" class="loading" hidden>
+          <div class="loading-head"><span class="pulse-dot" aria-hidden="true"></span><span id="loading-stage">正在拆解观点…</span></div>
+          <div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+        </div>
+
+        <div id="error-box" class="error-box" hidden></div>
+        <div id="result" class="result" hidden></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        发言副驾 · <span id="footer-prompt-version">Prompt v1.0.0</span> ·
+        <a href="https://github.com/hhh625/speech-copilot" target="_blank" rel="noopener noreferrer">MIT License</a>
+      </p>
+      <nav aria-label="页脚链接">
+        <a href="https://github.com/hhh625/speech-copilot#readme" target="_blank" rel="noopener noreferrer">说明文档</a>
+        <a href="https://github.com/hhh625/speech-copilot/issues" target="_blank" rel="noopener noreferrer">反馈问题</a>
+        <a href="https://github.com/hhh625/speech-copilot" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </footer>
+
+    <!-- 设置 -->
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <form id="settings-form" class="dialog-inner" method="dialog" novalidate>
+        <div class="dialog-head">
+          <h2 id="settings-title">设置</h2>
+          <button type="button" class="ghost" data-close-dialog="settings-dialog">关闭</button>
+        </div>
+
+        <label class="stack">
+          <span>模型服务商</span>
+          <select id="provider"></select>
+        </label>
+        <p class="provider-note">
+          <span id="provider-note"></span>
+          <a id="provider-key-link" href="#" target="_blank" rel="noopener noreferrer" hidden>去申请 Key →</a>
+        </p>
+
+        <label class="stack">
+          <span>Base URL</span>
+          <input id="base-url" type="url" spellcheck="false" placeholder="https://api.deepseek.com" />
+        </label>
+
+        <label class="stack">
+          <span>模型名</span>
+          <input id="model" type="text" spellcheck="false" placeholder="deepseek-chat" />
+        </label>
+
+        <label class="stack">
+          <span>API Key</span>
+          <span class="key-row">
+            <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
+            <button type="button" id="btn-toggle-key">显示</button>
+          </span>
+        </label>
+
+        <label class="checkbox">
+          <input id="remember-key" type="checkbox" checked />
+          在这台电脑上记住 Key（只存在本机浏览器）
+        </label>
+
+        <p class="privacy-note">
+          Key 只保存在你的浏览器里，请求由浏览器直接发往你选的服务商，不经过任何中间服务器。
+          本项目零后端，所以也没有任何人能替你保管 Key。
+        </p>
+
+        <div class="dialog-actions">
+          <button type="button" id="btn-test" class="ghost">测试连接</button>
+          <span id="test-result" class="test-result" aria-live="polite"></span>
+          <button type="submit" class="primary">保存</button>
+        </div>
+
+        <div class="danger-row">
+          <button type="button" id="btn-clear-data" class="link-danger">清除本机保存的所有数据</button>
+          <span id="dialog-prompt-version">Prompt v1.0.0</span>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 历史 -->
+    <dialog id="history-dialog" aria-labelledby="history-title">
+      <div class="dialog-inner">
+        <div class="dialog-head">
+          <h2 id="history-title">历史记录</h2>
+          <div>
+            <button type="button" class="ghost" id="btn-clear-history">清空</button>
+            <button type="button" class="ghost" data-close-dialog="history-dialog">关闭</button>
+          </div>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <noscript>
+      <p style="padding: 20px; text-align: center">这个工具需要 JavaScript 才能工作。</p>
+    </noscript>
+
+    <script type="module" src="assets/js/app.js"></script>
+  </body>
+</html>

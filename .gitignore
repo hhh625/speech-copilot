@@ -1,0 +1,24 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 机密：API Key、环境变量、本地配置
+.env
+.env.*
+!.env.example
+*.local.json
+
+# 评估产物（含模型输出，体积可能较大，默认不提交）
+evals/results-*.json
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+*.tmp
+
+# 截图原图（保留最终提交到 docs/ 的版本即可）
+_screenshots/
