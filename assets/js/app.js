@@ -25,7 +25,7 @@ import {
 } from './prompt.js';
 import { extractJson, normalizeResult, normalizeConsistency, ResultParseError } from './response.js';
 import { diffChars, diffStats } from './diff.js';
-import { PROVIDERS, PROVIDER_MAP, chatCompletion, testConnection, ApiError } from './api.js';
+import { PROVIDERS, PROVIDER_MAP, chatCompletion, testConnection, fetchModels, ApiError } from './api.js';
 import {
   loadSettings,
   saveSettings,
@@ -124,6 +124,10 @@ function cacheElements() {
   els.providerKeyLink = $('#provider-key-link');
   els.baseUrl = $('#base-url');
   els.model = $('#model');
+  els.modelOptions = $('#model-options');
+  els.modelHint = $('#model-hint');
+  els.fetchModelsBtn = $('#btn-fetch-models');
+  els.thinkingMode = $('#thinking-mode');
   els.apiKey = $('#api-key');
   els.rememberKey = $('#remember-key');
   els.testBtn = $('#btn-test');
@@ -664,6 +668,7 @@ function syncSettingsForm(settings) {
   els.provider.value = settings.providerId;
   els.baseUrl.value = settings.baseUrl;
   els.model.value = settings.model;
+  els.thinkingMode.value = settings.thinkingMode || 'off';
   els.apiKey.value = settings.apiKey;
   els.rememberKey.checked = Boolean(settings.rememberKey);
   updateProviderNote(settings.providerId);
@@ -683,9 +688,12 @@ function bindSettingsEvents() {
   els.provider.addEventListener('change', () => {
     const provider = PROVIDER_MAP[els.provider.value];
     updateProviderNote(els.provider.value);
+    els.modelHint.textContent = '不知道填什么就点「拉取列表」，从你这个 Key 可用的模型里选。';
     if (provider && provider.id !== 'custom') {
       els.baseUrl.value = provider.baseUrl;
       els.model.value = provider.model;
+      // DeepSeek 官方默认开思考，切过来时顺手关掉；其他家没有这个参数
+      els.thinkingMode.value = provider.id === 'deepseek' ? 'off' : 'auto';
     }
   });
 
@@ -693,6 +701,48 @@ function bindSettingsEvents() {
     const isPassword = els.apiKey.type === 'password';
     els.apiKey.type = isPassword ? 'text' : 'password';
     els.toggleKeyBtn.textContent = isPassword ? '隐藏' : '显示';
+  });
+
+  els.fetchModelsBtn.addEventListener('click', async () => {
+    const candidate = {
+      ...state.settings,
+      providerId: els.provider.value,
+      baseUrl: els.baseUrl.value.trim().replace(/\/+$/, ''),
+      model: els.model.value.trim(),
+      apiKey: els.apiKey.value.trim(),
+    };
+    if (!candidate.baseUrl) {
+      showToast('先填 Base URL', true);
+      els.baseUrl.focus();
+      return;
+    }
+    if (!candidate.apiKey) {
+      showToast('先填 API Key 才能拉列表', true);
+      els.apiKey.focus();
+      return;
+    }
+
+    els.fetchModelsBtn.disabled = true;
+    els.modelHint.textContent = '正在拉取模型列表…';
+    try {
+      const ids = await fetchModels(candidate);
+      els.modelOptions.textContent = '';
+      ids.forEach((id) => {
+        const option = document.createElement('option');
+        option.value = id;
+        els.modelOptions.append(option);
+      });
+      if (ids.length === 0) {
+        els.modelHint.textContent = '这个服务没有返回模型列表，请手动填写模型名。';
+      } else {
+        els.modelHint.textContent = `已获取 ${ids.length} 个模型，点模型输入框右侧下拉选择。`;
+        if (!els.model.value) els.model.value = ids[0];
+      }
+    } catch (error) {
+      els.modelHint.textContent = `拉取失败：${error?.message || error}`;
+    } finally {
+      els.fetchModelsBtn.disabled = false;
+    }
   });
 
   els.testBtn.addEventListener('click', async () => {
@@ -734,6 +784,7 @@ function bindSettingsEvents() {
       model,
       apiKey,
       rememberKey: els.rememberKey.checked,
+      thinkingMode: els.thinkingMode.value,
       voiceSamples: els.voiceSamples.value.trim(),
     });
     state.settings = loadSettings();

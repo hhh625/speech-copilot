@@ -22,7 +22,8 @@
 ```bash
 export OPENAI_API_KEY=sk-xxx
 export OPENAI_BASE_URL=https://api.deepseek.com     # 可选，默认 DeepSeek
-export OPENAI_MODEL=deepseek-chat                   # 可选
+export OPENAI_MODEL=deepseek-flash                  # 可选，默认 deepseek-flash
+export OPENAI_THINKING=off                          # 可选，默认 off（更快更便宜）
 
 node evals/run.mjs                 # 跑全部用例，结果写入 evals/results-<时间戳>.json
 node evals/run.mjs --limit 3       # 只跑前 3 条

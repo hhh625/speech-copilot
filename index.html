@@ -221,7 +221,21 @@
 
         <label class="stack">
           <span>模型名</span>
-          <input id="model" type="text" spellcheck="false" placeholder="deepseek-chat" />
+          <span class="key-row">
+            <input id="model" type="text" list="model-options" spellcheck="false" placeholder="deepseek-flash" />
+            <button type="button" id="btn-fetch-models">拉取列表</button>
+          </span>
+          <datalist id="model-options"></datalist>
+          <span class="field-tip" id="model-hint">不知道填什么就点「拉取列表」，从你这个 Key 可用的模型里选。</span>
+        </label>
+
+        <label class="stack">
+          <span>思考模式 <em>（仅 DeepSeek 官方接口生效）</em></span>
+          <select id="thinking-mode">
+            <option value="off">关闭 —— 推荐，更快更便宜</option>
+            <option value="auto">跟随服务商默认 —— DeepSeek 默认会开启</option>
+            <option value="on">开启 —— 复杂推理更稳，但更慢更贵</option>
+          </select>
         </label>
 
         <label class="stack">

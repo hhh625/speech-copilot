@@ -69,7 +69,8 @@ function findForbidden(versions) {
 const args = parseArgs(process.argv.slice(2));
 const apiKey = process.env.OPENAI_API_KEY || process.env.DEEPSEEK_API_KEY || '';
 const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.deepseek.com';
-const model = process.env.OPENAI_MODEL || 'deepseek-chat';
+const model = process.env.OPENAI_MODEL || 'deepseek-flash';
+const thinkingMode = process.env.OPENAI_THINKING || 'off';
 
 const allCases = JSON.parse(await readFile(CASES_FILE, 'utf8'));
 let cases = allCases;
@@ -81,7 +82,7 @@ if (cases.length === 0) {
   process.exit(1);
 }
 
-const settings = { baseUrl, model, apiKey };
+const settings = { providerId: 'deepseek', baseUrl, model, apiKey, thinkingMode };
 
 if (args.dry) {
   const sample = cases[0];

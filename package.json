@@ -1,6 +1,6 @@
 {
   "name": "speech-copilot",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "发言副驾：发之前，让 AI 帮你把话捋顺。零依赖静态网页，BYOK，部署在 GitHub Pages。",

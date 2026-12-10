@@ -216,15 +216,39 @@ async function main() {
       return 'ok';
     });
 
-    await check('设置弹窗能打开，服务商下拉有 5 项', async () => {
+    await check('设置弹窗能打开，服务商下拉有 6 项', async () => {
       await evaluate('document.querySelector("#btn-settings").click(); return true;');
       const state = await evaluate(`
         const dialog = document.querySelector('#settings-dialog');
         return { open: dialog.open, options: dialog.querySelectorAll('#provider option').length };
       `);
       if (!state.open) throw new Error('设置弹窗没打开');
-      if (state.options !== 5) throw new Error(`期望 5 个服务商，实际 ${state.options}`);
+      if (state.options !== 6) throw new Error(`期望 6 个服务商，实际 ${state.options}`);
       return `${state.options} 项`;
+    });
+
+    await check('默认模型为 deepseek-flash，且思考模式默认关闭', async () => {
+      const state = await evaluate(`
+        return {
+          model: document.querySelector('#model').value,
+          thinking: document.querySelector('#thinking-mode').value,
+          hasFetchButton: Boolean(document.querySelector('#btn-fetch-models')),
+          hasDatalist: Boolean(document.querySelector('#model-options')),
+        };
+      `);
+      if (state.model !== 'deepseek-flash') throw new Error(`默认模型是「${state.model}」`);
+      if (state.thinking !== 'off') throw new Error(`思考模式默认是「${state.thinking}」`);
+      if (!state.hasFetchButton || !state.hasDatalist) throw new Error('缺少「拉取列表」或 datalist');
+      return `${state.model} / thinking=${state.thinking}`;
+    });
+
+    await check('未填 Key 时「拉取列表」会提示先填 Key', async () => {
+      const state = await evaluate(`
+        document.querySelector('#btn-fetch-models').click();
+        return { toast: document.querySelector('#toast').textContent };
+      `);
+      if (!state.toast.includes('Key')) throw new Error(`提示文案不对：${state.toast}`);
+      return state.toast;
     });
 
     await check('切换服务商会自动填 Base URL 和模型名', async () => {

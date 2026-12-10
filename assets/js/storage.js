@@ -44,6 +44,23 @@ export const DEFAULT_SETTINGS = {
   apiKey: '',
   rememberKey: true,
   voiceSamples: '',
+  // DeepSeek V4.1-Flash 默认开启思考模式；改一段话不需要，默认关掉。
+  thinkingMode: 'off',
+};
+
+/**
+ * 旧模型名迁移。
+ * DeepSeek 的 deepseek-chat / deepseek-reasoner 别名已于 2026-07-24 下线，
+ * 老用户浏览器里存着旧名字会直接 400，这里静默迁到当前可用的模型。
+ */
+const LEGACY_MODEL_MAP = {
+  'deepseek-chat': 'deepseek-flash',
+  'deepseek-reasoner': 'deepseek-flash',
+  'deepseek-v4-flash': 'deepseek-flash',
+  'deepseek-ai/DeepSeek-V3': 'deepseek-ai/DeepSeek-V4.1-Flash',
+  'deepseek-ai/DeepSeek-V3.2': 'deepseek-ai/DeepSeek-V4.1-Flash',
+  'deepseek/deepseek-chat': 'deepseek/deepseek-v4.1-flash-1017',
+  'deepseek/deepseek-reasoner': 'deepseek/deepseek-v4.1-flash-1017',
 };
 
 export function loadSettings() {
@@ -65,6 +82,12 @@ export function loadSettings() {
   }
   if (!PROVIDER_MAP[settings.providerId] && settings.providerId !== 'custom') {
     settings.providerId = 'deepseek';
+  }
+  if (LEGACY_MODEL_MAP[settings.model]) {
+    settings.model = LEGACY_MODEL_MAP[settings.model];
+  }
+  if (!['off', 'auto', 'on'].includes(settings.thinkingMode)) {
+    settings.thinkingMode = 'off';
   }
   return settings;
 }

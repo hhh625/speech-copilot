@@ -53,6 +53,16 @@ const SHOTS = [
     mobile: true,
     waitFor: () => document.querySelectorAll('.version-card').length === 2,
   },
+  {
+    file: 'docs/screenshot-settings.png',
+    url: '?demo=1',
+    width: 1440,
+    height: 1000,
+    scale: 1,
+    mobile: false,
+    before: "document.querySelector('#btn-settings').click(); return true;",
+    waitFor: () => document.querySelector('#settings-dialog')?.open === true,
+  },
 ];
 
 const CANDIDATES = [
@@ -140,6 +150,7 @@ async function capture(cdp, shot) {
     mobile: shot.mobile,
   });
   await sleep(500);
+  if (shot.before) await evaluate(shot.before);
 
   const deadline = Date.now() + 10_000;
   while (Date.now() < deadline) {

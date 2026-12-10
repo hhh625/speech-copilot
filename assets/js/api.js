@@ -11,19 +11,29 @@
 export const PROVIDERS = [
   {
     id: 'deepseek',
-    label: 'DeepSeek',
+    label: 'DeepSeek（官方）',
     baseUrl: 'https://api.deepseek.com',
-    model: 'deepseek-chat',
+    // 2026-09 起官方模型名为 deepseek-flash（= DeepSeek-V4.1-Flash-1017），另有 deepseek-v4-pro。
+    // 旧的 deepseek-chat / deepseek-reasoner 别名已于 2026-07-24 下线。
+    model: 'deepseek-flash',
     keyUrl: 'https://platform.deepseek.com/api_keys',
-    note: '国内直连，便宜，推荐。deepseek-chat 足够用。',
+    note: '官方 API 里 V4.1-Flash 的模型名是 deepseek-flash（不是 deepseek-v4.1-flash）。已默认关闭思考模式，更快更便宜。',
   },
   {
     id: 'siliconflow',
     label: '硅基流动 SiliconFlow',
     baseUrl: 'https://api.siliconflow.cn/v1',
-    model: 'deepseek-ai/DeepSeek-V3',
+    model: 'deepseek-ai/DeepSeek-V4.1-Flash',
     keyUrl: 'https://cloud.siliconflow.cn/account/ak',
-    note: '国内直连，注册有免费额度。',
+    note: '国内直连，注册有免费额度。模型名带 deepseek-ai/ 前缀。',
+  },
+  {
+    id: 'bailian',
+    label: '阿里云百炼',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'deepseek-v4.1-flash',
+    keyUrl: 'https://bailian.console.aliyun.com/',
+    note: '百炼上的模型名是 deepseek-v4.1-flash（带点号），和官方 API 的 deepseek-flash 不是同一个名字。',
   },
   {
     id: 'openai',
@@ -31,15 +41,15 @@ export const PROVIDERS = [
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4o-mini',
     keyUrl: 'https://platform.openai.com/api-keys',
-    note: '需要能访问 OpenAI。',
+    note: '需要能访问 OpenAI。模型名随账号权限变化，可点「拉取列表」获取实际可用模型。',
   },
   {
     id: 'openrouter',
     label: 'OpenRouter',
     baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'deepseek/deepseek-chat',
+    model: 'deepseek/deepseek-v4.1-flash-1017',
     keyUrl: 'https://openrouter.ai/keys',
-    note: '一个 Key 聚合多家模型。',
+    note: '一个 Key 聚合多家模型，模型名以作者/开头，例如 deepseek/deepseek-v4.1-flash-1017。',
   },
   {
     id: 'custom',
@@ -99,8 +109,33 @@ function sleep(ms) {
 }
 
 /**
+ * 是否是 DeepSeek 官方接口：只有它认识 `thinking` 参数。
+ * 自定义 Base URL 指向官方域名时也认，其他兼容网关一律不传，避免 400。
+ */
+function isDeepSeekEndpoint(settings) {
+  return settings?.providerId === 'deepseek' || /deepseek\.com/i.test(String(settings?.baseUrl || ''));
+}
+
+function buildPayload({ settings, messages, useJsonMode, useThinking }) {
+  const payload = {
+    model: settings.model,
+    messages,
+    temperature: 0.7,
+    max_tokens: 2000,
+    stream: false,
+  };
+  if (useJsonMode) payload.response_format = { type: 'json_object' };
+  if (useThinking) {
+    // V4.1-Flash 默认开启思考模式（effort=high）。改一段话不需要深度推理，
+    // 关掉后更快、更便宜，也不会把 max_tokens 吃光导致 JSON 截断。
+    payload.thinking = { type: settings.thinkingMode === 'on' ? 'enabled' : 'disabled' };
+  }
+  return payload;
+}
+
+/**
  * 发起一次对话补全。
- * @returns {Promise<{content: string, usage: object|null}>}
+ * @returns {Promise<{content: string, usage: object|null, reasoningContent: string|null}>}
  */
 export async function chatCompletion({
   settings,
@@ -113,20 +148,15 @@ export async function chatCompletion({
   if (!settings?.model) throw new ApiError('请先在「设置」里填写模型名');
 
   const url = endpoint(settings.baseUrl);
-  const body = {
-    model: settings.model,
-    messages,
-    temperature: 0.7,
-    max_tokens: 2000,
-    stream: false,
-  };
-  if (jsonMode) body.response_format = { type: 'json_object' };
 
   let attempt = 0;
   let useJsonMode = jsonMode;
+  // 只有 DeepSeek 官方接口才传 thinking；别的网关传了可能 400
+  let useThinking = settings.thinkingMode !== 'auto' && isDeepSeekEndpoint(settings);
   let lastError = null;
 
-  while (attempt < 2) {
+  // 最多 3 次：JSON 模式降级一次 + 思考参数降级一次 + 限流/5xx 重试一次
+  while (attempt < 3) {
     attempt += 1;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error('timeout')), timeoutMs);
@@ -134,9 +164,7 @@ export async function chatCompletion({
     if (signal) signal.addEventListener('abort', onAbort, { once: true });
 
     try {
-      const payload = { ...body };
-      if (useJsonMode) payload.response_format = { type: 'json_object' };
-      else delete payload.response_format;
+      const payload = buildPayload({ settings, messages, useJsonMode, useThinking });
 
       const response = await fetchImpl(url, {
         method: 'POST',
@@ -159,23 +187,29 @@ export async function chatCompletion({
       if (!response.ok) {
         const serverMessage =
           data?.error?.message || data?.message || (text ? text.slice(0, 200) : '');
-        // 有些兼容接口不认识 response_format：降级去掉 JSON 模式重试一次
-        if (useJsonMode && (response.status === 400 || response.status === 422)) {
-          useJsonMode = false;
+        // 有些兼容接口不认识 response_format / thinking：逐个降级后重试
+        if ((response.status === 400 || response.status === 422) && (useJsonMode || useThinking)) {
+          if (useJsonMode) useJsonMode = false;
+          else useThinking = false;
           continue;
         }
         throw mapHttpError(response.status, serverMessage);
       }
 
-      const content = data?.choices?.[0]?.message?.content;
+      const message = data?.choices?.[0]?.message;
+      const content = message?.content;
       if (typeof content !== 'string' || !content.trim()) {
         throw new ApiError('模型返回了空内容，请重试', { retryable: true });
       }
-      return { content, usage: data?.usage || null };
+      return {
+        content,
+        usage: data?.usage || null,
+        reasoningContent: message?.reasoning_content || null,
+      };
     } catch (error) {
       lastError = error;
       if (error instanceof ApiError) {
-        const canRetry = error.retryable && attempt < 2;
+        const canRetry = error.retryable && attempt < 3;
         if (!canRetry) throw error;
         await sleep(1200);
         continue;
@@ -197,6 +231,47 @@ export async function chatCompletion({
   }
 
   throw lastError instanceof Error ? lastError : new ApiError('请求失败，请重试');
+}
+
+/**
+ * 拉取服务商当前可用的模型列表（GET /models）。
+ * 模型名各家不一样、还会随版本变，与其猜，不如让用户直接选。
+ */
+export async function fetchModels(settings, { fetchImpl = globalThis.fetch, timeoutMs = 20_000 } = {}) {
+  if (!settings?.apiKey) throw new ApiError('还没填 API Key');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetchImpl(endpoint(settings.baseUrl, 'models'), {
+      headers: { authorization: `Bearer ${settings.apiKey}` },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      let serverMessage = text;
+      try {
+        serverMessage = JSON.parse(text)?.error?.message || text;
+      } catch {
+        /* 保持原文 */
+      }
+      throw mapHttpError(response.status, String(serverMessage).slice(0, 200));
+    }
+    const data = await response.json().catch(() => null);
+    const ids = Array.isArray(data?.data)
+      ? data.data
+          .map((item) => item?.id)
+          .filter((id) => typeof id === 'string' && id.trim())
+      : [];
+    return ids.sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (error?.name === 'AbortError') throw new ApiError('获取模型列表超时');
+    throw new ApiError('获取模型列表失败：网络不通，或被浏览器跨域拦截', {
+      detail: String(error?.message || error),
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**

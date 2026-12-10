@@ -37,10 +37,39 @@
 ## 30 秒上手
 
 1. 打开[在线地址](https://hhh625.github.io/speech-copilot/)；
-2. 点右上角「设置」，选服务商（推荐 DeepSeek，便宜且国内直连），填 API Key；
+2. 点右上角「设置」，选服务商（默认 DeepSeek，模型 `deepseek-flash`），填 API Key；
 3. 贴原稿 → 选「发在哪」「想怎么说」→ 点「帮我捋顺」（或 `Ctrl / ⌘ + Enter`）。
 
 没有 Key 也能先点「看示例」，页面会载入 3 个预置案例（界面上明确标注为示例，不是实时模型输出）。
+
+## 更换模型（比如 DeepSeek V4.1-Flash）
+
+模型名**可以改**：设置里是自由输入框，旁边还有「拉取列表」按钮（用你的 Key 拉 `/models` 实际可用清单）。但有一个最容易踩的坑：
+
+> **DeepSeek 官方 API 里，V4.1-Flash 的模型名是 `deepseek-flash`，不叫 `deepseek-v4.1-flash`。**
+> `deepseek-v4.1-flash` 是阿里云百炼上的叫法。名字写错会直接 400。
+
+各家对照（2026-12 查文档核对）：
+
+| 平台 | Base URL | 模型名 |
+| --- | --- | --- |
+| DeepSeek 官方 | `https://api.deepseek.com` | `deepseek-flash`（= DeepSeek-V4.1-Flash-1017）或 `deepseek-v4-pro` |
+| 硅基流动 | `https://api.siliconflow.cn/v1` | `deepseek-ai/DeepSeek-V4.1-Flash` |
+| 阿里云百炼 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `deepseek-v4.1-flash` |
+| OpenRouter | `https://openrouter.ai/api/v1` | `deepseek/deepseek-v4.1-flash-1017` |
+
+三种换法：
+
+1. **换服务商**：设置里选预设，Base URL 和推荐模型名会自动填好；
+2. **只换模型**：直接改「模型名」；不确定就点「拉取列表」，从可用清单里选；
+3. **接任意 OpenAI 兼容接口**：选「自定义」，填 Base URL + 模型名（本地 Ollama、自建网关都行）。
+
+![设置里换模型 / 关思考](docs/screenshot-settings.png)
+
+### 顺带修掉的两个隐患
+
+- **默认模型过期**：旧版默认 `deepseek-chat`，该别名已于 2026-07-24 下线。现在默认 `deepseek-flash`，老配置会自动迁移到新名字。
+- **思考模式**：V4.1-Flash 默认开启思考模式（effort=high）。改一段话不需要深度推理，开着会「先想很久」，又慢又贵，还可能把 `max_tokens` 吃光导致 JSON 截断。本项目默认发 `"thinking": {"type": "disabled"}`，需要时可在设置里打开；该参数**只发给 DeepSeek 官方接口**，其他兼容网关不会收到未知参数（万一收到 400 也会自动降级重试）。
 
 ## 功能清单
 
@@ -54,7 +83,8 @@
 | 保义自检 | 第二次模型调用，核对有没有改掉你的意思 |
 | 我的说话样本 | 可选填 1–3 句自己的原话，让输出更像本人、少点 AI 味 |
 | 本机历史 | 最近 10 次结果存本地，点开即可恢复 |
-| BYOK | 自带 API Key，支持 DeepSeek / 硅基流动 / OpenAI / OpenRouter / 任意 OpenAI 兼容接口 |
+| 模型自由切换 | 6 家服务商预设 + 模型名可手填 + 「拉取列表」；DeepSeek 官方默认关闭思考模式，更快更便宜 |
+| BYOK | 自带 API Key，支持 DeepSeek / 硅基流动 / 阿里云百炼 / OpenAI / OpenRouter / 任意 OpenAI 兼容接口 |
 | 零后端 | 浏览器直连服务商，没有中间服务器，没有统计代码 |
 
 ## 技术设计（面试可讲的部分）
@@ -101,10 +131,10 @@ speech-copilot/
 │       ├── diff.js            # 字符级 LCS diff
 │       ├── storage.js         # 本地设置与历史
 │       └── demo-data.js       # 预置示例
-├── tests/                     # 28 个单元测试（node --test）
+├── tests/                     # 35 个单元测试（node --test）
 ├── tools/
 │   ├── serve.mjs              # 本地静态服务器
-│   ├── smoke.mjs              # 无头浏览器冒烟测试（CDP，14 项检查）
+│   ├── smoke.mjs              # 无头浏览器冒烟测试（CDP，16 项检查）
 │   └── screenshot.mjs         # 一键重生成文档截图（CDP）
 ├── evals/                     # 离线评估：用例 + 脚本 + 评分标准
 ├── docs/                      # 架构、Prompt 设计、截图
@@ -119,7 +149,7 @@ speech-copilot/
 # 1. 本地预览（零依赖，不需要 npm install）
 npm run serve            # → http://127.0.0.1:4173
 
-# 2. 单元测试（28 项）
+# 2. 单元测试（35 项）
 npm test
 
 # 3. 无头浏览器冒烟测试（需本机有 Chrome / Edge）
@@ -133,8 +163,9 @@ node tools/screenshot.mjs
 
 | 层 | 手段 | 覆盖内容 |
 | --- | --- | --- |
-| 单元测试 | `node --test`（28 项） | Prompt 契约与铁律、JSON 抽取与规整、LCS diff 的正确性（可还原性/边界/emoji/超长文本）、API 层错误映射、重试与降级、连接测试 |
-| 冒烟测试 | CDP 驱动无头 Chrome（14 项） | 示例渲染、diff 展开/收起、设置弹窗、服务商切换自动填参、未填 Key 的引导、历史弹窗、桌面/移动端横向溢出、页面零脚本异常 |
+| 单元测试 | `node --test`（35 项） | Prompt 契约与铁律、JSON 抽取与规整、LCS diff 的正确性（可还原性/边界/emoji/超长文本）、API 层错误映射、限流与降级重试、思考模式参数、模型列表拉取、连接测试 |
+| 冒烟测试 | CDP 驱动无头 Chrome（16 项） | 示例渲染、diff 展开/收起、设置弹窗、默认模型与思考模式、拉取列表、服务商切换自动填参、未填 Key 的引导、历史弹窗、桌面/移动端横向溢出、页面零脚本异常 |
+| 模型适配 | 单测 + 文档核对 | DeepSeek `deepseek-flash`/`deepseek-v4-pro`、百炼 `deepseek-v4.1-flash`、硅基流动、OpenRouter 的模型名与参数差异 |
 | 离线评估 | `evals/run.mjs` | 一次可用率、禁用词命中、长度膨胀率，可接入人工评分 rubric |
 | Prompt 版本 | `PROMPT_VERSION = v1.0.0` | 改 Prompt 必须升版本，便于前后对比 |
 
@@ -146,7 +177,7 @@ node tools/screenshot.mjs
 # 先准备 10–30 条自己的真实草稿（evil 的是那些发了又删的）
 export OPENAI_API_KEY=sk-xxx
 export OPENAI_BASE_URL=https://api.deepseek.com
-export OPENAI_MODEL=deepseek-chat
+export OPENAI_MODEL=deepseek-flash          # 也可以换成 deepseek-v4-pro
 
 node evals/run.mjs --limit 5
 ```
@@ -160,6 +191,7 @@ node evals/run.mjs --limit 5
 - **示例不是实时输出**：`?demo=1` 和高亮的示例结果都是人工撰写的，页面有明确标注；真实效果取决于你选的模型。
 - **浏览器直连有前提**：服务商必须允许 CORS。已实测四家，但自定义网关（尤其自建）可能不允许。
 - **不做自动发布**：只替换文本，不碰发送按钮，避免碰平台风控。
+- **模型名会变**：各家命名规则不同（官方 `deepseek-flash`、百炼 `deepseek-v4.1-flash`、硅基流动 `deepseek-ai/DeepSeek-V4.1-Flash`），以服务商文档为准，或直接点「拉取列表」。
 - **历史与设置只在本机**：换浏览器就没了，也没有账号体系。
 - **「去 AI 味」是概率性的**：禁用词表和口吻样本能显著改善，但不可能保证每条都像本人。
 - **网页版摩擦仍然偏大**：这是 MVP 的取舍，最终形态应该是扩展 / 桌面热键。
